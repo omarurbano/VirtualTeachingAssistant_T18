@@ -43,6 +43,8 @@ const els = {
     errorChangeBtn: document.getElementById('errorChangeBtn'),
     questionBody: document.getElementById('questionBody'),
     questionText: document.getElementById('questionText'),
+    questionFigure: document.getElementById('questionFigure'),
+    questionImage: document.getElementById('questionImage'),
     optionsList: document.getElementById('optionsList'),
     tryNote: document.getElementById('tryNote'),
     feedback: document.getElementById('feedback'),
@@ -227,6 +229,7 @@ async function loadQuestion() {
 
 function renderQuestion(data) {
     els.questionText.textContent = data.question;
+    renderFigure(data.visual);
     els.optionsList.innerHTML = '';
     els.feedback.hidden = true;
     els.feedback.className = 'practice-feedback';
@@ -265,6 +268,20 @@ function renderQuestion(data) {
     setChatEnabled(true);
     renderTurns();
     showPanel('question');
+}
+
+// The server draws picture questions as SVG; show it only as an image.
+function renderFigure(visual) {
+    const image = visual && typeof visual.image === 'string' ? visual.image : '';
+    if (image.startsWith('data:image/svg+xml;base64,')) {
+        els.questionImage.src = image;
+        els.questionImage.alt = visual.alt || 'Picture for the question';
+        els.questionFigure.hidden = false;
+    } else {
+        els.questionImage.removeAttribute('src');
+        els.questionImage.alt = '';
+        els.questionFigure.hidden = true;
+    }
 }
 
 function selectOption(index) {

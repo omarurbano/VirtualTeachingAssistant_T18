@@ -43,7 +43,9 @@ class ModelClient:
         except Exception as e:
             return False, str(e)
 
-    def generate(self, system_prompt, user_prompt):
+    def generate(self, system_prompt, user_prompt, response_format=None):
+        """response_format is passed through as-is when given, for example
+        {"type": "json_schema", "json_schema": {...}} for structured output."""
         if not self.enabled:
             raise ModelClientError("MODEL_SERVER_URL not set")
         if not self.model:
@@ -58,6 +60,8 @@ class ModelClient:
             "max_tokens": self.max_tokens,
             "temperature": self.temperature,
         }
+        if response_format:
+            payload["response_format"] = response_format
 
         last_err = None
         for attempt in range(3):

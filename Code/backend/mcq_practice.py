@@ -27,6 +27,8 @@ import requests
 from flask import request, jsonify, render_template, redirect
 from cryptography.fernet import Fernet, InvalidToken
 
+import practice_visuals as visuals
+
 logger = logging.getLogger(__name__)
 
 # ============================================================================
@@ -38,6 +40,8 @@ TOKEN_TTL_SECONDS = 2 * 60 * 60
 MIN_CHUNK_CHARS = 200
 MAX_CONTEXT_CHARS = 1800
 MODEL_TIMEOUT_CAP_SEC = 45
+VISUAL_SHARE = 0.5           # share of questions that try a picture first
+MIN_VISUAL_CHUNK_CHARS = 120
 AUDIENCE = "school students in grades 3 to 8"
 
 DIFFICULTY_RULES = {
@@ -73,11 +77,25 @@ SYSTEM_PROMPT = (
     "9. The question must make sense on its own, without seeing any picture, table or worksheet. "
     "Answers must be real words, not just a letter like a, b, c or d.\n"
     "10. If the material has no useful lesson ideas for a question (for example a table of contents, "
-    "copyright page, teacher instructions, or a puzzle that needs a picture), reply with {\"skip\": true}.\n"
+    "copyright page, teacher instructions, or a puzzle that needs a picture), set \"skip\" to true.\n"
     "Reply with ONLY a JSON object and nothing else, in this exact shape:\n"
-    "{\"question\": \"...\", \"correct_answer\": \"...\", \"wrong_answers\": [\"...\", \"...\", \"...\"], "
+    "{\"skip\": false, \"question\": \"...\", \"correct_answer\": \"...\", \"wrong_answers\": [\"...\", \"...\", \"...\"], "
     "\"explanation\": \"...\", \"hints\": [\"...\", \"...\"]}"
 )
+
+
+# Structured output for text questions: the reply always has this shape.
+MCQ_RESPONSE_FORMAT = {'type': 'json_schema', 'json_schema': {'name': 'practice_mcq', 'strict': True, 'schema': {
+    'type': 'object', 'additionalProperties': False,
+    'required': ['skip', 'question', 'correct_answer', 'wrong_answers', 'explanation', 'hints'],
+    'properties': {
+        'skip': {'type': 'boolean'},
+        'question': {'type': 'string', 'maxLength': 400},
+        'correct_answer': {'type': 'string', 'maxLength': 200},
+        'wrong_answers': {'type': 'array', 'minItems': 3, 'maxItems': 3, 'items': {'type': 'string', 'maxLength': 200}},
+        'explanation': {'type': 'string', 'maxLength': 600},
+        'hints': {'type': 'array', 'minItems': 2, 'maxItems': 2, 'items': {'type': 'string', 'maxLength': 300}},
+    }}}}
 
 
 class PracticeError(Exception):
@@ -95,7 +113,8 @@ class PracticeError(Exception):
 # ============================================================================
 
 def call_practice_model(system_prompt: str, user_prompt: str,
-                        max_tokens: Optional[int] = None, temperature: Optional[float] = None) -> str:
+                        max_tokens: Optional[int] = None, temperature: Optional[float] = None,
+                        response_format: Optional[Dict[str, Any]] = None) -> str:
     """Call the LLM used for practice mode.
 
     Uses the existing ModelClient (MODEL_SERVER_URL). Set MCQ_MODEL_NAME to
@@ -114,7 +133,7 @@ def call_practice_model(system_prompt: str, user_prompt: str,
         client.temperature = temperature
 
     try:
-        return client.generate(system_prompt, user_prompt)
+        return client.generate(system_prompt, user_prompt, response_format=response_format)
     except ModelClientError as e:
         logger.warning(f"Practice model call failed: {e}")
         raise PracticeError(503, 'model_unavailable', 'Practice mode is not available right now. Please try again later.')
@@ -299,11 +318,11 @@ def _shuffle_and_finish(item: Dict[str, Any]) -> Dict[str, Any]:
     return {**item, 'options': options, 'answer_index': answer, 'hints': hints}
 
 
-def _generate_question(chunks: List[Any], difficulty: str, exclude: List[str]):
-    """Try up to 3 model calls in total: repair a bad reply once, or move to a new chunk."""
+def _generate_question(chunks: List[Any], difficulty: str, exclude: List[str], max_calls: int = 3):
+    """Try up to max_calls model calls: repair a bad reply once, or move to a new chunk."""
     pool = [c for c in chunks if _seed_id(c) not in exclude] or list(chunks)
     random.shuffle(pool)
-    seeds = pool[:3]
+    seeds = pool[:max_calls]
 
     calls = 0
     for seed in seeds:
@@ -313,7 +332,7 @@ def _generate_question(chunks: List[Any], difficulty: str, exclude: List[str]):
             f"Course material:\n\"\"\"\n{context}\n\"\"\"\n\n"
             "Write the JSON now."
         )
-        reply = call_practice_model(SYSTEM_PROMPT, user_prompt)
+        reply = call_practice_model(SYSTEM_PROMPT, user_prompt, response_format=MCQ_RESPONSE_FORMAT)
         calls += 1
         for attempt in range(2):
             try:
@@ -324,19 +343,61 @@ def _generate_question(chunks: List[Any], difficulty: str, exclude: List[str]):
                 return _shuffle_and_finish(_validate(data)), seed
             except (ValueError, json.JSONDecodeError) as e:
                 logger.warning(f"Practice model reply rejected: {e}")
-                if attempt == 1 or calls >= 3:
+                if attempt == 1 or calls >= max_calls:
                     break
                 repair_prompt = (
                     f"{user_prompt}\n\nYour last reply could not be used because: {e}. "
                     "Write every answer out in words. "
                     "Reply again with ONLY the JSON object in the exact shape described."
                 )
-                reply = call_practice_model(SYSTEM_PROMPT, repair_prompt)
+                reply = call_practice_model(SYSTEM_PROMPT, repair_prompt, response_format=MCQ_RESPONSE_FORMAT)
                 calls += 1
-        if calls >= 3:
+        if calls >= max_calls:
             break
 
     raise PracticeError(502, 'bad_output', "Couldn't make a question this time. Please try again.")
+
+
+# ============================================================================
+# PICTURE QUESTIONS (see practice_visuals.py)
+# ============================================================================
+
+def _visual_seeds(app_state, course_id: str) -> List[Any]:
+    """Text chunks of this course whose wording suggests a picture kind.
+    Worksheet chunks are welcome here: the picture is drawn by the server."""
+    store = getattr(app_state, 'vector_store', None)
+    seeds = []
+    for doc in getattr(store, 'documents', None) or []:
+        meta = _chunk_meta(doc)
+        if str(meta.get('course_id')) != str(course_id):
+            continue
+        if meta.get('element_type', meta.get('chunk_type', 'text')) not in (None, 'text'):
+            continue
+        if meta.get('source_type') == 'media_transcript':
+            continue
+        text = _chunk_text(doc)
+        if len(text) >= MIN_VISUAL_CHUNK_CHARS and visuals.pick_kind(text):
+            seeds.append(doc)
+    return seeds
+
+
+def _generate_visual_question(seeds: List[Any], difficulty: str, exclude: List[str]):
+    """One spec from the model, one retry with the reason, else None (the
+    caller falls back to a question without a picture)."""
+    pool = [c for c in seeds if _seed_id(c) not in exclude] or list(seeds)
+    seed = random.choice(pool)
+    text = _chunk_text(seed)
+    kind = visuals.pick_kind(text)
+    system_prompt, user_prompt, response_format = visuals.spec_request(kind, difficulty, text[:MAX_CONTEXT_CHARS])
+    for attempt in range(2):
+        try:
+            reply = call_practice_model(system_prompt, user_prompt, temperature=0.6, response_format=response_format)
+            item = visuals.build_visual_item(kind, _extract_json(reply), difficulty, _has_blocked_words)
+            return _shuffle_and_finish(item), seed
+        except (ValueError, json.JSONDecodeError) as e:
+            logger.warning(f"Picture spec rejected ({kind}, attempt {attempt + 1}): {e}")
+            user_prompt += f"\n\nYour last spec could not be used because: {e}. Write a corrected JSON spec."
+    return None
 
 
 # ============================================================================
@@ -610,10 +671,23 @@ def register_practice_routes(app, app_state, auth_session, node_api_url: str) ->
             require_course_access(user, course_id)
 
             chunks = _course_chunks(app_state, course_id)
-            if not chunks:
+            picture_seeds = _visual_seeds(app_state, course_id)
+            if not chunks and not picture_seeds:
                 raise PracticeError(404, 'no_materials', 'This class has no materials to practice with yet.')
 
-            item, seed = _generate_question(chunks, difficulty, exclude)
+            result = None
+            tried_picture = bool(picture_seeds) and (not chunks or random.random() < VISUAL_SHARE)
+            if tried_picture:
+                result = _generate_visual_question(picture_seeds, difficulty, exclude)
+            if result:
+                item, seed = result
+                lesson_text = _chunk_text(seed)[:TUTOR_CONTEXT_CHARS]
+            elif chunks:
+                # A failed picture already used two calls; keep the total at four
+                item, seed = _generate_question(chunks, difficulty, exclude, max_calls=2 if tried_picture else 3)
+                lesson_text = _build_context(chunks, seed)[:TUTOR_CONTEXT_CHARS]
+            else:
+                raise PracticeError(502, 'bad_output', "Couldn't make a question this time. Please try again.")
             source = _source_of(seed)
             token = write_token({
                 'u': str(user.user_id),
@@ -625,7 +699,8 @@ def register_practice_routes(app, app_state, auth_session, node_api_url: str) ->
                 # For the tutor chat (the server keeps no session state)
                 'q': item['question'],
                 'o': item['options'],
-                'x': _build_context(chunks, seed)[:TUTOR_CONTEXT_CHARS],
+                'x': lesson_text,
+                'f': item.get('figure_text', ''),
                 't': 0,
                 'w': 0,
             })
@@ -640,6 +715,7 @@ def register_practice_routes(app, app_state, auth_session, node_api_url: str) ->
                 'seed_id': _seed_id(seed),
                 'token': token,
                 'tutor_turns': TUTOR_MAX_TURNS,
+                'visual': item.get('visual'),
             })
         except PracticeError as e:
             return error_response(e)

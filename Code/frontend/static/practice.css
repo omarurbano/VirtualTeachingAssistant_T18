@@ -121,6 +121,21 @@
     color: var(--text-strong);
 }
 
+.practice-figure {
+    margin-top: 18px;
+    padding: 14px;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background: #ffffff;
+    text-align: center;
+    overflow-x: auto;
+}
+
+.practice-figure img {
+    max-width: 100%;
+    height: auto;
+}
+
 .practice-options {
     display: flex;
     flex-direction: column;
