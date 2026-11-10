@@ -24,7 +24,7 @@
             </header>
 
             <!-- ══ SETUP ═══════════════════════════════════════════ -->
-            <section class="card-surface practice-card" id="setupCard" aria-labelledby="setupHeading">
+            <section class="card-surface practice-card practice-narrow" id="setupCard" aria-labelledby="setupHeading">
                 <h2 class="section-title" id="setupHeading">Choose your practice</h2>
                 <p class="section-sub">Pick a class and how hard you want the questions to be.</p>
 
@@ -48,7 +48,8 @@
             <!-- ══ PROGRESS ════════════════════════════════════════ -->
             <section class="practice-progress" id="progressBar" hidden aria-label="Your progress">
                 <div class="progress-item"><span class="progress-value" id="progAnswered">0</span><span class="progress-label">answered</span></div>
-                <div class="progress-item"><span class="progress-value" id="progCorrect">0</span><span class="progress-label">correct</span></div>
+                <div class="progress-item"><span class="progress-value" id="progCorrect">0</span><span class="progress-label">first try</span></div>
+                <div class="progress-item"><span class="progress-value" id="progSolved">0</span><span class="progress-label">solved</span></div>
                 <div class="progress-item"><span class="progress-value" id="progStreak">0</span><span class="progress-label">streak</span></div>
                 <div class="progress-meta" id="progMeta"></div>
             </section>
@@ -68,24 +69,44 @@
                     </div>
                 </div>
 
-                <div id="questionBody" hidden>
-                    <p class="practice-question" id="questionText"></p>
-                    <div class="practice-options" id="optionsList" role="radiogroup" aria-label="Answer options"></div>
+                <div id="questionBody" class="practice-layout" hidden>
+                    <div class="practice-main">
+                        <p class="practice-question" id="questionText"></p>
+                        <div class="practice-options" id="optionsList" role="radiogroup" aria-label="Answer options"></div>
 
-                    <div class="hint-list" id="hintList"></div>
+                        <p class="practice-try" id="tryNote" hidden></p>
 
-                    <div class="practice-feedback" id="feedback" hidden>
-                        <div class="feedback-title" id="feedbackTitle"></div>
-                        <p class="feedback-text" id="feedbackText"></p>
-                        <p class="feedback-source" id="feedbackSource"></p>
+                        <div class="practice-feedback" id="feedback" hidden>
+                            <div class="feedback-title" id="feedbackTitle"></div>
+                            <p class="feedback-text" id="feedbackText"></p>
+                            <p class="feedback-source" id="feedbackSource"></p>
+                        </div>
+
+                        <div class="practice-actions">
+                            <button type="button" class="btn btn-ghost" id="revealBtn">Show answer</button>
+                            <button type="button" class="btn btn-primary" id="submitBtn" disabled>Check answer</button>
+                            <button type="button" class="btn btn-primary" id="nextBtn" hidden>Next question</button>
+                            <button type="button" class="btn btn-ghost" id="changeBtn" hidden>Change class</button>
+                        </div>
                     </div>
 
-                    <div class="practice-actions">
-                        <button type="button" class="btn btn-ghost" id="hintBtn">Get a hint</button>
-                        <button type="button" class="btn btn-primary" id="submitBtn" disabled>Check answer</button>
-                        <button type="button" class="btn btn-primary" id="nextBtn" hidden>Next question</button>
-                        <button type="button" class="btn btn-ghost" id="changeBtn" hidden>Change class</button>
-                    </div>
+                    <aside class="tutor-panel" aria-labelledby="tutorHeading">
+                        <div class="tutor-head">
+                            <h2 class="tutor-title" id="tutorHeading">Tutor</h2>
+                            <span class="tutor-turns" id="tutorTurns"></span>
+                        </div>
+                        <div class="tutor-messages" id="tutorMessages" aria-live="polite"></div>
+                        <div class="tutor-chips">
+                            <button type="button" class="tutor-chip" id="chipHint">Give me a hint</button>
+                            <button type="button" class="tutor-chip" id="chipConfused">I don't understand the question</button>
+                        </div>
+                        <form class="tutor-form" id="tutorForm" autocomplete="off">
+                            <div class="input-shell">
+                                <input type="text" id="tutorInput" maxlength="300" placeholder="Ask the tutor for help" aria-label="Message to the tutor">
+                            </div>
+                            <button type="submit" class="btn btn-primary" id="tutorSend">Send</button>
+                        </form>
+                    </aside>
                 </div>
             </section>
 

@@ -1,6 +1,7 @@
 // MCQ practice mode for VTA
-// One question at a time, instant feedback, hint ladder and session progress.
-// Progress is kept in this browser tab only and is never sent to the server.
+// One question at a time, a tutor chat that guides without giving the answer,
+// keep trying after a wrong pick, and session progress.
+// Progress and chat are kept in this browser tab only.
 
 const state = {
     courseId: null,
@@ -11,9 +12,16 @@ const state = {
     answered: false,
     hintLevel: 0,
     hintCount: 0,
+    tried: [],
+    history: [],
+    turnsLeft: 0,
+    tutorBusy: false,
     recentSeeds: [],
-    progress: { answered: 0, correct: 0, streak: 0 }
+    progress: { answered: 0, correct: 0, solved: 0, streak: 0 }
 };
+
+const MAX_WRONG = 3;
+const TUTOR_GREETING = 'Hi! I am your tutor. Ask me anything about this question and I will help you think it through.';
 
 const els = {
     setupCard: document.getElementById('setupCard'),
@@ -23,6 +31,7 @@ const els = {
     progressBar: document.getElementById('progressBar'),
     progAnswered: document.getElementById('progAnswered'),
     progCorrect: document.getElementById('progCorrect'),
+    progSolved: document.getElementById('progSolved'),
     progStreak: document.getElementById('progStreak'),
     progMeta: document.getElementById('progMeta'),
     questionCard: document.getElementById('questionCard'),
@@ -35,15 +44,22 @@ const els = {
     questionBody: document.getElementById('questionBody'),
     questionText: document.getElementById('questionText'),
     optionsList: document.getElementById('optionsList'),
-    hintList: document.getElementById('hintList'),
+    tryNote: document.getElementById('tryNote'),
     feedback: document.getElementById('feedback'),
     feedbackTitle: document.getElementById('feedbackTitle'),
     feedbackText: document.getElementById('feedbackText'),
     feedbackSource: document.getElementById('feedbackSource'),
-    hintBtn: document.getElementById('hintBtn'),
+    revealBtn: document.getElementById('revealBtn'),
     submitBtn: document.getElementById('submitBtn'),
     nextBtn: document.getElementById('nextBtn'),
     changeBtn: document.getElementById('changeBtn'),
+    tutorMessages: document.getElementById('tutorMessages'),
+    tutorTurns: document.getElementById('tutorTurns'),
+    chipHint: document.getElementById('chipHint'),
+    chipConfused: document.getElementById('chipConfused'),
+    tutorForm: document.getElementById('tutorForm'),
+    tutorInput: document.getElementById('tutorInput'),
+    tutorSend: document.getElementById('tutorSend'),
     toastStack: document.getElementById('toastStack')
 };
 
@@ -96,7 +112,13 @@ function wireEvents() {
 
     els.startBtn.addEventListener('click', startPractice);
     els.submitBtn.addEventListener('click', checkAnswer);
-    els.hintBtn.addEventListener('click', showHint);
+    els.revealBtn.addEventListener('click', () => revealAnswer(false));
+    els.chipHint.addEventListener('click', showHint);
+    els.chipConfused.addEventListener('click', () => sendMessage("I don't understand the question."));
+    els.tutorForm.addEventListener('submit', event => {
+        event.preventDefault();
+        sendMessage(els.tutorInput.value);
+    });
     els.nextBtn.addEventListener('click', loadQuestion);
     els.retryBtn.addEventListener('click', loadQuestion);
     els.changeBtn.addEventListener('click', showSetup);
@@ -146,7 +168,7 @@ function startPractice() {
     if (!els.courseSelect.value) return;
     state.courseId = els.courseSelect.value;
     state.courseName = els.courseSelect.options[els.courseSelect.selectedIndex].textContent;
-    state.progress = { answered: 0, correct: 0, streak: 0 };
+    state.progress = { answered: 0, correct: 0, solved: 0, streak: 0 };
     state.recentSeeds = [];
 
     els.setupCard.hidden = true;
@@ -168,6 +190,8 @@ async function loadQuestion() {
     state.selected = null;
     state.answered = false;
     state.hintLevel = 0;
+    state.tried = [];
+    state.history = [];
 
     try {
         const response = await fetch('/api/practice/question', {
@@ -192,6 +216,7 @@ async function loadQuestion() {
 
         state.token = data.token;
         state.hintCount = data.hint_count || 0;
+        state.turnsLeft = data.tutor_turns || 0;
         state.recentSeeds = [data.seed_id, ...state.recentSeeds].slice(0, 20);
         renderQuestion(data);
     } catch (error) {
@@ -203,9 +228,9 @@ async function loadQuestion() {
 function renderQuestion(data) {
     els.questionText.textContent = data.question;
     els.optionsList.innerHTML = '';
-    els.hintList.innerHTML = '';
     els.feedback.hidden = true;
     els.feedback.className = 'practice-feedback';
+    els.tryNote.hidden = true;
 
     data.options.forEach((text, index) => {
         const btn = document.createElement('button');
@@ -229,16 +254,21 @@ function renderQuestion(data) {
 
     els.submitBtn.hidden = false;
     els.submitBtn.disabled = true;
-    els.hintBtn.hidden = false;
-    els.hintBtn.disabled = state.hintCount === 0;
-    els.hintBtn.textContent = 'Get a hint';
+    els.revealBtn.hidden = false;
+    els.revealBtn.disabled = false;
     els.nextBtn.hidden = true;
     els.changeBtn.hidden = true;
+
+    els.tutorMessages.innerHTML = '';
+    addChatMessage('tutor', TUTOR_GREETING);
+    els.chipHint.textContent = 'Give me a hint';
+    setChatEnabled(true);
+    renderTurns();
     showPanel('question');
 }
 
 function selectOption(index) {
-    if (state.answered) return;
+    if (state.answered || state.tried.includes(index)) return;
     state.selected = index;
     els.optionsList.querySelectorAll('.option-btn').forEach(btn => {
         const isSelected = Number(btn.dataset.index) === index;
@@ -248,52 +278,16 @@ function selectOption(index) {
     els.submitBtn.disabled = false;
 }
 
-async function showHint() {
-    if (!state.token || state.answered || state.hintLevel >= state.hintCount) return;
-    els.hintBtn.disabled = true;
-
-    try {
-        const response = await fetch('/api/practice/hint', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ token: state.token, level: state.hintLevel })
-        });
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok || !data.success) {
-            showToast(data.error || 'Could not get a hint', 'error');
-            els.hintBtn.disabled = false;
-            return;
-        }
-
-        const item = document.createElement('div');
-        item.className = 'hint-item';
-        const label = document.createElement('span');
-        label.className = 'hint-label';
-        label.textContent = `Hint ${data.level + 1}`;
-        const text = document.createElement('span');
-        text.textContent = data.hint;
-        item.append(label, text);
-        els.hintList.appendChild(item);
-
-        state.hintLevel = data.level + 1;
-        els.hintBtn.disabled = !data.has_more;
-        els.hintBtn.textContent = data.has_more ? 'Another hint' : 'No more hints';
-    } catch (error) {
-        console.error('Hint request failed:', error);
-        showToast('Could not get a hint', 'error');
-        els.hintBtn.disabled = false;
-    }
-}
-
 async function checkAnswer() {
     if (state.selected === null || state.answered || !state.token) return;
+    const choice = state.selected;
     els.submitBtn.disabled = true;
 
     try {
         const response = await fetch('/api/practice/check', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ token: state.token, choice: state.selected })
+            body: JSON.stringify({ token: state.token, choice })
         });
         const data = await response.json().catch(() => ({}));
         if (!response.ok || !data.success) {
@@ -302,16 +296,21 @@ async function checkAnswer() {
             return;
         }
 
-        state.answered = true;
-        state.progress.answered += 1;
         if (data.correct) {
-            state.progress.correct += 1;
-            state.progress.streak += 1;
-        } else {
-            state.progress.streak = 0;
+            const firstTry = state.tried.length === 0;
+            finishQuestion(firstTry, true);
+            renderFeedback(data, firstTry ? 'Great job! That is correct.' : 'You got it! Well done for not giving up.', true);
+            return;
         }
-        renderProgress();
-        renderFeedback(data);
+
+        markTried(choice);
+        if (state.tried.length >= MAX_WRONG) {
+            await revealAnswer(true);
+            return;
+        }
+        els.tryNote.textContent = 'Not quite. Try another answer!';
+        els.tryNote.hidden = false;
+        tutorTurn({ wrong_pick: choice });
     } catch (error) {
         console.error('Check request failed:', error);
         showToast('Could not check your answer', 'error');
@@ -319,16 +318,67 @@ async function checkAnswer() {
     }
 }
 
-function renderFeedback(data) {
+function markTried(index) {
+    state.tried.push(index);
+    state.selected = null;
+    const btn = els.optionsList.querySelector(`.option-btn[data-index="${index}"]`);
+    if (btn) {
+        btn.classList.remove('selected');
+        btn.classList.add('tried');
+        btn.disabled = true;
+        btn.setAttribute('aria-checked', 'false');
+        btn.setAttribute('aria-disabled', 'true');
+    }
+    els.submitBtn.disabled = true;
+}
+
+async function revealAnswer(auto) {
+    if (state.answered || !state.token) return;
+    els.revealBtn.disabled = true;
+
+    try {
+        const response = await fetch('/api/practice/reveal', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token: state.token })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.success) {
+            showToast(data.error || 'Could not show the answer', 'error');
+            els.revealBtn.disabled = false;
+            return;
+        }
+        finishQuestion(false, false);
+        renderFeedback(data, auto ? 'Good effort! Here is the right answer.' : 'Here is the right answer.', false);
+    } catch (error) {
+        console.error('Reveal request failed:', error);
+        showToast('Could not show the answer', 'error');
+        els.revealBtn.disabled = false;
+    }
+}
+
+function finishQuestion(firstTry, solved) {
+    state.answered = true;
+    state.progress.answered += 1;
+    if (firstTry) state.progress.correct += 1;
+    if (solved) state.progress.solved += 1;
+    state.progress.streak = firstTry ? state.progress.streak + 1 : 0;
+    renderProgress();
+    setChatEnabled(false);
+    renderTurns();
+}
+
+function renderFeedback(data, title, correct) {
     els.optionsList.querySelectorAll('.option-btn').forEach(btn => {
         const index = Number(btn.dataset.index);
         btn.disabled = true;
+        btn.classList.remove('selected');
         if (index === data.correct_index) btn.classList.add('correct');
-        else if (index === state.selected) btn.classList.add('wrong');
     });
 
-    els.feedback.className = `practice-feedback ${data.correct ? 'is-correct' : 'is-wrong'}`;
-    els.feedbackTitle.textContent = data.correct ? 'Great job! That is correct.' : 'Not quite. Here is the right answer.';
+    els.tryNote.hidden = true;
+    els.feedback.className = `practice-feedback ${correct ? 'is-correct' : 'is-revealed'}`;
+    els.feedbackTitle.textContent = title;
     els.feedbackText.textContent = data.explanation || '';
 
     const source = data.source || {};
@@ -339,10 +389,130 @@ function renderFeedback(data) {
     els.feedback.hidden = false;
 
     els.submitBtn.hidden = true;
-    els.hintBtn.hidden = true;
+    els.revealBtn.hidden = true;
     els.nextBtn.hidden = false;
     els.changeBtn.hidden = false;
     els.nextBtn.focus();
+}
+
+// ── Tutor chat ─────────────────────────────────────────────
+async function showHint() {
+    if (!state.token || state.answered || state.tutorBusy || state.hintLevel >= state.hintCount) return;
+    els.chipHint.disabled = true;
+
+    try {
+        const response = await fetch('/api/practice/hint', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token: state.token, level: state.hintLevel })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.success) {
+            showToast(data.error || 'Could not get a hint', 'error');
+            els.chipHint.disabled = false;
+            return;
+        }
+
+        addChatMessage('hint', data.hint, `Hint ${data.level + 1}`);
+        state.history.push({ role: 'tutor', text: data.hint });
+        state.hintLevel = data.level + 1;
+        els.chipHint.textContent = data.has_more ? 'Another hint' : 'No more hints';
+        els.chipHint.disabled = !data.has_more || state.answered;
+    } catch (error) {
+        console.error('Hint request failed:', error);
+        showToast('Could not get a hint', 'error');
+        els.chipHint.disabled = false;
+    }
+}
+
+function sendMessage(text) {
+    const message = String(text || '').trim();
+    if (!message || state.answered || state.tutorBusy) return;
+    if (state.turnsLeft <= 0) {
+        showToast('You have used all your tutor messages for this question.', 'error');
+        return;
+    }
+    els.tutorInput.value = '';
+    addChatMessage('student', message);
+    tutorTurn({ message });
+}
+
+async function tutorTurn(extra) {
+    if (!state.token || state.answered || state.tutorBusy) return;
+    state.tutorBusy = true;
+    setChatEnabled(true);
+    const thinking = addChatMessage('thinking', 'Tutor is thinking');
+
+    try {
+        const response = await fetch('/api/practice/tutor', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                token: state.token,
+                history: state.history.slice(-6),
+                tried: state.tried,
+                ...extra
+            })
+        });
+        const data = await response.json().catch(() => ({}));
+        thinking.remove();
+
+        if (response.status === 401) {
+            window.location.href = '/login';
+            return;
+        }
+        if (!response.ok || !data.success) {
+            if (data.code === 'nudge_limit') return;
+            if (data.code === 'turn_limit') state.turnsLeft = 0;
+            addChatMessage('system', data.error || 'The tutor could not answer just now. Please try again.');
+            return;
+        }
+
+        state.token = data.token;
+        if (extra.message) {
+            state.history.push({ role: 'student', text: extra.message });
+            state.turnsLeft = data.turns_left;
+        }
+        state.history.push({ role: 'tutor', text: data.reply });
+        addChatMessage(data.kind === 'hint' ? 'hint' : 'tutor', data.reply, data.kind === 'hint' ? 'Hint' : '');
+    } catch (error) {
+        console.error('Tutor request failed:', error);
+        thinking.remove();
+        addChatMessage('system', 'Could not reach the tutor. Please check your connection and try again.');
+    } finally {
+        state.tutorBusy = false;
+        setChatEnabled(!state.answered);
+        renderTurns();
+    }
+}
+
+function addChatMessage(kind, text, label = '') {
+    const item = document.createElement('div');
+    item.className = `tutor-msg from-${kind}`;
+    if (label) {
+        const tag = document.createElement('span');
+        tag.className = 'tutor-msg-label';
+        tag.textContent = label;
+        item.appendChild(tag);
+    }
+    const body = document.createElement('span');
+    body.textContent = text;
+    item.appendChild(body);
+    els.tutorMessages.appendChild(item);
+    els.tutorMessages.scrollTop = els.tutorMessages.scrollHeight;
+    return item;
+}
+
+function setChatEnabled(enabled) {
+    const open = enabled && !state.tutorBusy && state.turnsLeft > 0;
+    els.tutorInput.disabled = !open;
+    els.tutorSend.disabled = !open;
+    els.chipConfused.disabled = !open;
+    els.chipHint.disabled = !enabled || state.tutorBusy || state.hintLevel >= state.hintCount;
+}
+
+function renderTurns() {
+    els.tutorTurns.textContent = state.answered ? '' : `${state.turnsLeft} message${state.turnsLeft === 1 ? '' : 's'} left`;
 }
 
 // ── Rendering helpers ──────────────────────────────────────
@@ -363,6 +533,7 @@ function renderProgress() {
     const p = state.progress;
     els.progAnswered.textContent = p.answered;
     els.progCorrect.textContent = p.correct;
+    els.progSolved.textContent = p.solved;
     els.progStreak.textContent = p.streak;
     const level = state.difficulty.charAt(0).toUpperCase() + state.difficulty.slice(1);
     els.progMeta.textContent = `${state.courseName} · ${level}`;
