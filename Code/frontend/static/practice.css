@@ -1,0 +1,407 @@
+/* MCQ practice mode. Uses the shared tokens from style.css. */
+
+.practice-container {
+    max-width: 1120px;
+}
+
+.practice-narrow {
+    max-width: 760px;
+}
+
+.practice-card {
+    margin-top: 28px;
+    padding: 28px;
+}
+
+.practice-card .input-label {
+    margin-top: 22px;
+}
+
+.practice-select {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text-strong);
+    font-family: inherit;
+    font-size: 14.5px;
+    cursor: pointer;
+}
+
+/* ── Difficulty ─────────────────────────────────────────── */
+.difficulty-group {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.difficulty-btn {
+    flex: 1;
+    min-width: 110px;
+    padding: 11px 16px;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.difficulty-btn:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+.difficulty-btn.active {
+    background: var(--primary-soft);
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+.practice-start {
+    margin-top: 26px;
+    width: 100%;
+}
+
+/* ── Progress ───────────────────────────────────────────── */
+.practice-progress {
+    display: flex;
+    align-items: center;
+    gap: 26px;
+    flex-wrap: wrap;
+    margin-top: 28px;
+    padding: 14px 20px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+}
+
+.progress-item {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+}
+
+.progress-value {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text-strong);
+}
+
+.progress-label {
+    font-size: 13px;
+    color: var(--text-dim);
+}
+
+.progress-meta {
+    margin-left: auto;
+    font-size: 13px;
+    color: var(--text-faint);
+}
+
+/* ── Question ───────────────────────────────────────────── */
+.practice-loading {
+    padding: 40px 0;
+    text-align: center;
+}
+
+.practice-error .btn {
+    margin-top: 12px;
+}
+
+.practice-question {
+    font-size: 19px;
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--text-strong);
+}
+
+.practice-figure {
+    margin-top: 18px;
+    padding: 14px;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background: #ffffff;
+    text-align: center;
+    overflow-x: auto;
+}
+
+.practice-figure img {
+    max-width: 100%;
+    height: auto;
+}
+
+.practice-options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.option-btn {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    padding: 14px 16px;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 15px;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.option-btn:hover:not(:disabled) {
+    border-color: var(--border-active);
+    background: var(--primary-fade);
+}
+
+.option-btn:disabled {
+    cursor: default;
+}
+
+.option-letter {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--bg-subtle);
+    color: var(--text-dim);
+    font-weight: 700;
+    font-size: 13px;
+}
+
+.option-btn.selected {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+}
+
+.option-btn.selected .option-letter {
+    background: var(--primary);
+    color: #fff;
+}
+
+.option-btn.correct {
+    border-color: var(--success);
+    background: var(--success-soft);
+}
+
+.option-btn.correct .option-letter {
+    background: var(--success);
+    color: #fff;
+}
+
+.option-btn.tried {
+    border-color: var(--border-subtle);
+    background: var(--bg-subtle);
+    color: var(--text-faint);
+    opacity: 0.6;
+}
+
+.option-btn.tried .option-text {
+    text-decoration: line-through;
+}
+
+.practice-try {
+    margin-top: 14px;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--danger);
+}
+
+/* ── Feedback ───────────────────────────────────────────── */
+.practice-feedback {
+    margin-top: 18px;
+    padding: 16px 18px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-subtle);
+}
+
+.practice-feedback.is-correct {
+    background: var(--success-soft);
+    border-color: var(--success);
+}
+
+.practice-feedback.is-revealed {
+    background: var(--primary-soft);
+    border-color: var(--primary);
+}
+
+.feedback-title {
+    font-weight: 700;
+    color: var(--text-strong);
+}
+
+.feedback-text {
+    margin-top: 6px;
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: var(--text-main);
+}
+
+.feedback-source {
+    margin-top: 8px;
+    font-size: 12.5px;
+    color: var(--text-dim);
+}
+
+.practice-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 22px;
+}
+
+/* ── Layout with tutor ──────────────────────────────────── */
+.practice-layout:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(280px, 1fr);
+    gap: 28px;
+    align-items: start;
+}
+
+.practice-main {
+    min-width: 0;
+}
+
+@media (max-width: 900px) {
+    .practice-layout:not([hidden]) {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ── Tutor chat ─────────────────────────────────────────── */
+.tutor-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 18px;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    background: var(--bg-subtle);
+}
+
+.tutor-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.tutor-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-strong);
+}
+
+.tutor-turns {
+    font-size: 12.5px;
+    color: var(--text-faint);
+}
+
+.tutor-messages {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 180px;
+    max-height: 360px;
+    overflow-y: auto;
+    padding-right: 2px;
+}
+
+.tutor-msg {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-width: 92%;
+    padding: 10px 13px;
+    border-radius: var(--radius-md);
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text-main);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    overflow-wrap: anywhere;
+}
+
+.tutor-msg.from-student {
+    align-self: flex-end;
+    background: var(--primary-soft);
+    border-color: var(--primary);
+}
+
+.tutor-msg.from-hint {
+    background: var(--warning-soft);
+    border-color: transparent;
+}
+
+.tutor-msg.from-system,
+.tutor-msg.from-thinking {
+    align-self: center;
+    background: transparent;
+    border-color: transparent;
+    font-size: 13px;
+    color: var(--text-dim);
+}
+
+.tutor-msg-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--warning);
+}
+
+.tutor-chips {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.tutor-chip {
+    padding: 7px 12px;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-pill);
+    background: var(--bg-surface);
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.18s ease, color 0.18s ease;
+}
+
+.tutor-chip:hover:not(:disabled) {
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+.tutor-chip:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.tutor-form {
+    display: flex;
+    gap: 8px;
+}
+
+.tutor-form .input-shell {
+    flex: 1;
+    min-width: 0;
+}
+
+.tutor-form .input-shell input {
+    width: 100%;
+}
