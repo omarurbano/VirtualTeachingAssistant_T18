@@ -1,0 +1,304 @@
+[DBMS Knowledge Retrieval]
+Difficulty: Easy
+Question: Define a database management system and state two advantages over storing data in separate files.
+
+Difficulty: Easy
+Question: Name the four ACID properties of a database transaction and give one sentence for each.
+
+Difficulty: Easy
+Question: What is the difference between a relation, a tuple, and an attribute?
+
+Difficulty: Easy
+Question: Define a primary key, foreign key, candidate key, and superkey.
+
+Difficulty: Easy
+Question: What is the purpose of normalization in relational database design?
+
+Difficulty: Medium
+Question: Explain the difference between first, second, and third normal form.
+
+Difficulty: Medium
+Question: What is a functional dependency? Give an example using a student enrollment relation.
+
+Difficulty: Medium
+Question: Compare DDL, DML, DCL, and TCL SQL statements and give one example of each.
+
+Difficulty: Medium
+Question: Explain the difference between a clustered index and a secondary index.
+
+Difficulty: Medium
+Question: What is a database view, and what are two reasons to use one?
+
+Difficulty: Medium
+Question: Compare relational databases with document-oriented databases for structured course records.
+
+Difficulty: Hard
+Question: Explain conflict serializability and how a precedence graph is used to test it.
+
+Difficulty: Hard
+Question: What is the difference between recoverable, cascadeless, and strict schedules?
+
+Difficulty: Hard
+Question: Explain two-phase locking and distinguish its growing and shrinking phases.
+
+Difficulty: Hard
+Question: Compare immediate-update and deferred-update recovery techniques.
+
+Difficulty: Hard
+Question: Explain the purpose of a write-ahead log in crash recovery.
+
+Difficulty: Expert
+Question: Explain how B+ tree indexes support equality and range queries, including the role of leaf-level links.
+
+Difficulty: Expert
+Question: Compare extendible hashing and linear hashing for dynamic file organization.
+
+Difficulty: Expert
+Question: Explain how a distributed DBMS provides transparency while partitioning and replicating data.
+
+Difficulty: Expert
+Question: Compare two-phase commit with a consensus protocol and identify the failure each addresses.
+
+[DBMS Multi-Step Reasoning]
+Difficulty: Easy
+Question: Given STUDENT(StudentID, Name, Major) and ENROLLMENT(StudentID, CourseID, Grade), explain the steps needed to find students enrolled in at least one course.
+
+Difficulty: Easy
+Question: A relation has repeating groups of phone numbers. Show the reasoning that determines whether it violates first normal form and how to fix it.
+
+Difficulty: Medium
+Question: Given COURSE(CourseID, InstructorID, InstructorName), identify the likely functional dependency and decompose the relation into 3NF.
+
+Difficulty: Medium
+Question: A transaction reads an uncommitted balance and another transaction later rolls back. Identify the anomaly and state which isolation guarantee prevents it.
+
+Difficulty: Medium
+Question: Given a schedule with reads and writes from transactions T1 and T2, describe how to build its precedence graph and decide whether it is conflict-serializable.
+
+Difficulty: Medium
+Question: A query filters students by Major and sorts by GPA. Reason about which composite index could help and why column order matters.
+
+Difficulty: Medium
+Question: A database backup is valid but restoration fails because a transaction log is missing. Explain the failure and the required recovery sequence.
+
+Difficulty: Hard
+Question: A deadlock occurs between two transactions updating Student and Enrollment in opposite order. Diagnose the cycle and propose two prevention strategies.
+
+Difficulty: Hard
+Question: A query joins four large relations and returns duplicate rows. Give a systematic method to identify whether the cause is join cardinality, missing predicates, or duplicate source data.
+
+Difficulty: Hard
+Question: A schedule is view-serializable but not conflict-serializable. Explain how that can happen and what evidence would demonstrate it.
+
+Difficulty: Hard
+Question: A relation is in 2NF but not 3NF. Construct a dependency-based explanation and show a lossless decomposition.
+
+Difficulty: Hard
+Question: A database crashes after a transaction writes a data page but before its commit record reaches stable storage. Explain recovery using WAL.
+
+Difficulty: Expert
+Question: A distributed query joins horizontally fragmented Student and Enrollment tables. Derive a plan that minimizes network transfer and preserves correctness.
+
+Difficulty: Expert
+Question: A replicated database accepts reads from replicas with lag. Analyze when a student may observe stale data and propose consistency choices.
+
+Difficulty: Expert
+Question: A transaction schedule contains a long-running read and frequent writers. Compare the likely behavior under 2PL, snapshot isolation, and serializable MVCC.
+
+Difficulty: Expert
+Question: A B+ tree index has a low-selectivity column as its first key. Analyze why the optimizer may ignore it and propose a better index design.
+
+Difficulty: Expert
+Question: A distributed transaction coordinator fails after some participants prepare. Explain the blocking risk in two-phase commit and possible mitigations.
+
+Difficulty: Easy
+Question: A query returns no rows after an INNER JOIN. List the checks needed to determine whether keys, data types, or join predicates caused the result.
+
+Difficulty: Medium
+Question: A DELETE statement removes more rows than expected. Explain how to inspect the predicate, transaction state, and recovery options before committing.
+
+Difficulty: Hard
+Question: A workload has many reads and few writes but requires current values. Reason through a design using indexes, caching, isolation, and replica placement.
+
+[DBMS Mathematical Reasoning]
+Difficulty: Easy
+Question: A table has 10,000 rows and each row is 200 bytes. Estimate the data size in bytes and decimal kilobytes.
+
+Difficulty: Easy
+Question: A disk page is 4,096 bytes and each fixed-length record is 128 bytes. How many records fit on one page?
+
+Difficulty: Easy
+Question: A B+ tree has fanout 100 and height 3, counting the root-to-leaf edges. Estimate the maximum number of indexed entries if leaves hold 100 entries.
+
+Difficulty: Medium
+Question: A table contains 1,000,000 rows and a predicate has selectivity 0.02. Estimate the result cardinality and explain the assumption.
+
+Difficulty: Medium
+Question: A join has 10,000 rows on the left and 5,000 on the right. Explain why the Cartesian-product upper bound is 50,000,000 rows and when it is relevant.
+
+Difficulty: Medium
+Question: A transaction log receives 2 MB per minute. How much log storage is needed for 18 hours, ignoring metadata?
+
+Difficulty: Medium
+Question: A buffer pool has 800 frames and a workload has a 92% buffer hit ratio over 25,000 requests. Estimate disk reads.
+
+Difficulty: Medium
+Question: A relation has 120,000 tuples and 60 tuples fit per page. Estimate the number of data pages, ignoring partially filled-page details.
+
+Difficulty: Hard
+Question: A query takes 800 ms with a full scan and 120 ms with an index. Calculate the percentage reduction and explain when the index might still lose.
+
+Difficulty: Hard
+Question: A schedule has 12 read/write conflict edges, 3 of which form a directed cycle. Determine whether it is conflict-serializable and explain why edge count alone is insufficient.
+
+Difficulty: Hard
+Question: A transaction has a 0.03 probability of abort and is retried until success. Derive the expected number of attempts.
+
+Difficulty: Hard
+Question: A hash file starts with four buckets and doubles when the load factor exceeds 0.8. For 250 records and 80 slots per bucket, determine whether a split is required.
+
+Difficulty: Hard
+Question: A query plan estimates 100 rows but observes 100,000. Calculate the estimation factor and explain two consequences for plan selection.
+
+Difficulty: Expert
+Question: Derive the expected I/O cost of a B+ tree equality lookup with height h, then evaluate it for h=4 when the root is cached.
+
+Difficulty: Expert
+Question: Given relation sizes R=20,000 and S=50,000 and memory for 100 pages, compare the rough block nested-loop and hash-join I/O costs using stated assumptions.
+
+Difficulty: Expert
+Question: A schedule's precedence graph has vertices T1, T2, T3 and edges T1->T2, T2->T3, T3->T1. Prove it is not conflict-serializable and describe the minimum edge removal needed to make it acyclic.
+
+Difficulty: Expert
+Question: A database has 99.95% availability over a 30-day month. Estimate allowable downtime in minutes and explain rounding.
+
+Difficulty: Easy
+Question: A relation has 8 attributes and 5,000 tuples. What is the total number of attribute values stored logically?
+
+Difficulty: Medium
+Question: A transaction performs 6 writes and each log record is 80 bytes. Calculate the minimum log bytes for those writes before commit metadata.
+
+Difficulty: Hard
+Question: A query's cost drops from 10,000 page reads to 1,250. Calculate the speedup factor and percentage reduction.
+
+[DBMS Code and Query Generation]
+Difficulty: Easy
+Question: Write SQL to list every student whose GPA is greater than 3.5, ordered from highest to lowest GPA.
+
+Difficulty: Easy
+Question: Write SQL to return the count of students in each major, including majors with zero students if a Major table exists.
+
+Difficulty: Easy
+Question: Write SQL to find courses with no enrolled students using an outer join or an equivalent anti-join.
+
+Difficulty: Medium
+Question: Write a parameterized SQL query that returns a student's courses and grades without allowing SQL injection.
+
+Difficulty: Medium
+Question: Write SQL to find students enrolled in both DBMS and Operating Systems, using a relationally correct method.
+
+Difficulty: Medium
+Question: Write SQL to return the top three students by average grade without double-counting courses.
+
+Difficulty: Medium
+Question: Write SQL to identify duplicate enrollment rows based on StudentID and CourseID.
+
+Difficulty: Medium
+Question: Write SQL to create a foreign-key constraint from Enrollment.StudentID to Student.StudentID and explain its behavior on delete.
+
+Difficulty: Hard
+Question: Write SQL using a window function to rank students within each major by GPA, including ties.
+
+Difficulty: Hard
+Question: Write SQL to compute each department's percentage of total course enrollment.
+
+Difficulty: Hard
+Question: Write a transaction that transfers a student's enrollment from one section to another atomically, with validation and rollback behavior.
+
+Difficulty: Hard
+Question: Debug this SQL and explain the error: `SELECT Major, Name FROM Student GROUP BY Major;` Provide two correct alternatives depending on the intended result.
+
+Difficulty: Hard
+Question: Write SQL to find the second-highest distinct GPA without using a database-specific LIMIT syntax.
+
+Difficulty: Expert
+Question: Write a recursive CTE that returns all prerequisite courses for a supplied course and prevents infinite cycles if the schema permits cycles.
+
+Difficulty: Expert
+Question: Design indexes for a workload that filters Enrollment by CourseID, joins by StudentID, and sorts by Semester. Explain each choice.
+
+Difficulty: Expert
+Question: Write SQL to implement an upsert for a course catalog while preserving existing enrollment references.
+
+Difficulty: Expert
+Question: Write pseudocode for a two-phase locking transaction manager and identify where deadlock detection belongs.
+
+Difficulty: Easy
+Question: Write Python code that opens a database connection, executes a parameterized SELECT, and closes resources safely.
+
+Difficulty: Medium
+Question: Write a unit test for a function that converts query rows into Student objects, including an empty-result case.
+
+Difficulty: Hard
+Question: Optimize a Python database access loop that issues one query per student and replace it with a set-based query.
+
+[DBMS Instruction Following]
+Difficulty: Easy
+Question: Explain primary keys in exactly three bullet points, with no bullet exceeding 12 words.
+
+Difficulty: Easy
+Question: Return only valid JSON with keys `normal_form`, `reason`, and `lossless`, where `lossless` is boolean.
+
+Difficulty: Medium
+Question: Compare 2PL and MVCC in a two-column Markdown table with exactly four rows.
+
+Difficulty: Medium
+Question: Explain dirty reads, non-repeatable reads, and phantom reads in exactly 90 words.
+
+Difficulty: Medium
+Question: Provide exactly five SQL queries that demonstrate selection, projection, join, aggregation, and a subquery.
+
+Difficulty: Medium
+Question: Answer using only relational algebra notation and no SQL: find students enrolled in course CptS423.
+
+Difficulty: Hard
+Question: Given a relation and dependencies in the prompt, return only the decomposition and a one-line lossless-join justification.
+
+Difficulty: Hard
+Question: Produce a recovery plan with exactly six numbered steps and include full backup, log backup, redo, undo, and verification.
+
+Difficulty: Hard
+Question: Explain a deadlock to a beginner, then provide one technical prevention method, using two labeled sections.
+
+Difficulty: Hard
+Question: Return a JSON array of objects with exactly the fields `table`, `key`, and `reason`; do not invent missing schema details.
+
+Difficulty: Expert
+Question: Provide a query plan comparison with exactly two alternatives, their assumptions, estimated cost drivers, and a final conditional recommendation.
+
+Difficulty: Expert
+Question: Use only the functional dependencies supplied in the prompt; if normalization cannot be determined, output `insufficient information`.
+
+Difficulty: Easy
+Question: Respond with the single word `SERIALIZABLE` and no punctuation.
+
+Difficulty: Medium
+Question: Write a concise explanation of referential integrity followed by exactly one SQL example.
+
+Difficulty: Medium
+Question: Create a six-item checklist for testing a database backup restore; use unchecked Markdown boxes only.
+
+Difficulty: Hard
+Question: Summarize a transaction schedule in one sentence, then state whether it is serializable and why in one sentence.
+
+Difficulty: Hard
+Question: Give three index recommendations ranked by read benefit, write cost, and storage cost; do not recommend blindly.
+
+Difficulty: Expert
+Question: Distinguish logical, physical, and distributed database independence in a table with one example for each.
+
+Difficulty: Medium
+Question: Explain the difference between a lossless decomposition and a dependency-preserving decomposition in exactly two paragraphs.
+
+Difficulty: Hard
+Question: Return only a valid SQL statement that lists courses whose enrollment exceeds the average course enrollment; do not include comments or explanation.
